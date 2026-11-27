@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MAX</string>
+    <string name="a11y_label">MAX Phone Control</string>
+    <string name="a11y_desc">Lets MAX press back and home, scroll, open apps and tap items by name when you ask by voice.</string>
+</resources>

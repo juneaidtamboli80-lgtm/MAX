@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>MAX</title>
+<style>
+:root{--a:#5fd6ee;--bg:#02070a;--fg:#d6eef3;--dim:#9ec3cc}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:'Rajdhani','Segoe UI',Roboto,sans-serif;color:var(--fg);-webkit-tap-highlight-color:transparent;user-select:none}
+#stage{position:absolute;left:50%;top:50%;width:1440px;height:810px;transform-origin:0 0;background:var(--bg);overflow:hidden}
+.abs{position:absolute}
+svg{display:block;color:var(--a)}
+.scan{left:0;top:0;width:1440px;height:810px;background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0,rgba(255,255,255,.018) 1px,transparent 1px,transparent 4px);pointer-events:none}
+.glow{left:510px;top:90px;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,var(--a) 0%,transparent 62%);opacity:.10;pointer-events:none}
+.accent{color:var(--a)}
+.lbl{font-size:11px;letter-spacing:.18em;color:var(--a)}
+.mono{font-family:'Share Tech Mono',ui-monospace,monospace;font-size:14px;color:#fff}
+.vline{width:1px;background:var(--a);opacity:.4}
+
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes spinrev{from{transform:rotate(360deg)}to{transform:rotate(0)}}
+@keyframes pulse{0%,100%{opacity:.75;transform:scale(.94)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes bar{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.g{transform-box:view-box;transform-origin:50% 50%}
+.s1{animation:spin 60s linear infinite}
+.s2{animation:spinrev 40s linear infinite}
+.s3{animation:spin 26s linear infinite}
+.s4{animation:spinrev 90s linear infinite}
+.core{transform-box:view-box;transform-origin:50% 50%;animation:pulse 3s ease-in-out infinite}
+.bar{width:2px;background:var(--a);transform-origin:50% 50%;animation:bar 1.3s ease-in-out infinite}
+.dot{animation:blink 1.6s ease-in-out infinite}
+body[data-state=idle] .bar,body[data-state=standby] .bar{animation-play-state:paused;transform:scaleY(.25)}
+body[data-state=listening] .bar,body[data-state=wake] .bar{animation-duration:.5s}
+body[data-state=speaking] .bar{animation-duration:.8s}
+body[data-state=thinking] .s1{animation-duration:8s}
+body[data-state=thinking] .s3{animation-duration:4s}
+body[data-state=thinking] .s2{animation-duration:6s}
+body[data-state=listening] .core,body[data-state=wake] .core{animation-duration:.9s}
+body[data-state=speaking] .core{animation-duration:1.2s}
+@media (prefers-reduced-motion:reduce){.s1,.s2,.s3,.s4,.core,.bar,.dot{animation:none}}
+
+#mic{cursor:pointer;width:52px;height:52px;border:1px solid var(--a);border-radius:50%;display:flex;align-items:center;justify-content:center;background:transparent;padding:0}
+body[data-state=listening] #mic,body[data-state=wake] #mic{background:rgba(95,214,238,.18);box-shadow:0 0 18px var(--a)}
+#reactor{cursor:pointer}
+#caption{left:320px;top:622px;width:800px;height:48px;text-align:center;font-size:19px;letter-spacing:.06em;line-height:1.25;overflow:hidden;color:#e3f4f8}
+#caption b{color:var(--a);font-weight:600;letter-spacing:.2em;font-size:13px;margin-right:8px}
+#gear{right:48px;top:112px;position:absolute;background:none;border:1px solid rgba(95,214,238,.45);color:var(--a);font:500 13px 'Rajdhani',sans-serif;letter-spacing:.2em;padding:8px 14px;cursor:pointer}
+
+#panel{position:absolute;inset:0;background:rgba(2,7,10,.94);display:none;align-items:center;justify-content:center;z-index:5}
+#panel.open{display:flex}
+#box{width:620px;border:1px solid rgba(95,214,238,.55);padding:28px 32px;display:flex;flex-direction:column;gap:14px;background:#031017}
+#box h2{margin:0 0 4px;font-size:20px;font-weight:500;letter-spacing:.3em;color:var(--a)}
+#box label{font-size:12px;letter-spacing:.2em;color:var(--dim)}
+#box input{background:#02090d;border:1px solid rgba(95,214,238,.4);color:#fff;font:400 16px 'Share Tech Mono',monospace;padding:10px 12px;width:100%;outline:none}
+#box input:focus{border-color:var(--a)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.btn{background:transparent;border:1px solid var(--a);color:var(--a);font:500 14px 'Rajdhani',sans-serif;letter-spacing:.2em;padding:10px 16px;cursor:pointer}
+.btn.fill{background:var(--a);color:#02070a}
+.hint{font-size:13px;color:var(--dim);letter-spacing:.04em}
+</style>
+</head>
+<body data-state="idle">
+<div id="stage">
+<div class="abs scan"></div>
+<div class="abs glow"></div>
+
+<!-- top left plate -->
+<div class="abs" style="left:24px;top:28px;width:290px;height:96px">
+<svg width="290" height="96" viewBox="0 0 290 96" fill="none"><path d="M1 90 V1 H272 L238 62 H60" stroke="currentColor" stroke-opacity=".45"/></svg>
+<div class="abs accent" style="left:26px;top:22px;font-size:20px;font-weight:500;letter-spacing:.32em">M.A.X</div>
+<div class="abs" style="left:26px;top:58px;display:flex;gap:4px">
+<i style="width:26px;height:5px;background:var(--a)"></i><i style="width:8px;height:5px;background:var(--a);opacity:.6"></i><i style="width:8px;height:5px;background:var(--a);opacity:.35"></i><i style="width:8px;height:5px;background:var(--a);opacity:.2"></i>
+</div>
+</div>
+
+<!-- top center status -->
+<div class="abs" style="left:494px;top:40px;width:452px;height:44px">
+<svg width="452" height="44" viewBox="0 0 452 44" fill="none"><path d="M0 1 H452 L420 42 H32 Z" stroke="currentColor" stroke-opacity=".4"/></svg>
+<div class="abs accent" style="left:0;top:0;width:452px;height:38px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:15px;font-weight:500;letter-spacing:.3em">
+<span class="dot" style="width:5px;height:5px;border-radius:50%;background:var(--a)"></span>
+<span id="stateLabel">SYSTEM ONLINE</span>
+<span class="dot" style="width:5px;height:5px;border-radius:50%;background:var(--a)"></span>
+</div>
+</div>
+
+<!-- top right clock -->
+<div class="abs" style="right:48px;top:46px;display:flex;align-items:center;gap:22px">
+<div class="accent" style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:15px;letter-spacing:.2em"><div id="wd">FRIDAY</div><div id="md">MAY 24</div></div>
+<div class="vline" style="height:38px;opacity:.5"></div>
+<div style="display:flex;align-items:baseline;gap:8px;color:#fff"><span id="clock" style="font-size:46px;font-weight:300;letter-spacing:.04em;line-height:1">10:30</span><span id="ap" class="accent" style="font-size:15px;letter-spacing:.2em">AM</span></div>
+</div>
+<button id="gear" type="button">SETTINGS</button>
+
+<!-- frame brackets -->
+<div class="abs" style="left:24px;top:186px;width:1392px;height:430px">
+<svg width="1392" height="430" viewBox="0 0 1392 430" fill="none"><path d="M16 1 H1 V429 H16" stroke="currentColor" stroke-opacity=".55"/><path d="M1376 1 H1391 V429 H1376" stroke="currentColor" stroke-opacity=".55"/></svg>
+</div>
+
+<!-- title block -->
+<div class="abs" style="left:92px;top:268px;width:460px">
+<div style="font-size:21px;letter-spacing:.42em;color:#e3f4f8">MAKE YOUR OWN</div>
+<div style="font-size:150px;font-weight:300;letter-spacing:.16em;line-height:1.02;margin-left:-4px;background:linear-gradient(180deg,#b8f3ff,var(--a));-webkit-background-clip:text;background-clip:text;color:transparent">MAX</div>
+<div style="width:430px;height:1px;background:var(--a);opacity:.6;margin-top:8px"></div>
+<div style="font-size:21px;letter-spacing:.42em;color:#e3f4f8;margin-top:20px">VOICE ASSISTANT</div>
+</div>
+
+<!-- mic + tagline -->
+<div class="abs" style="left:86px;top:498px;display:flex;align-items:center;gap:26px">
+<button id="mic" type="button" aria-label="Talk to Max">
+<svg width="24" height="26" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="8" y="1" width="8" height="14" rx="4"/><path d="M4 11 V12 A8 8 0 0 0 20 12 V11"/><path d="M12 20 V25 M8 25 H16"/></svg>
+</button>
+<div class="vline" style="height:40px"></div>
+<div style="display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500;letter-spacing:.2em;color:#e3f4f8"><div>BUILT BY <span class="accent">YOU.</span></div><div>POWERED BY <span class="accent">INTELLIGENCE.</span></div></div>
+</div>
+
+<!-- reactor -->
+<div class="abs" id="reactor" style="left:530px;top:110px;width:560px;height:560px">
+<svg width="560" height="560" viewBox="0 0 560 560" fill="none">
+<defs>
+<radialGradient id="core" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff"/><stop offset="28%" stop-color="#bff6ff"/><stop offset="62%" style="stop-color:var(--a)"/><stop offset="100%" style="stop-color:var(--a);stop-opacity:0"/></radialGradient>
+<filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<path d="M110 100 A262 262 0 0 0 110 460" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2"/>
+<path d="M450 100 A262 262 0 0 1 450 460" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2"/>
+<circle cx="30" cy="280" r="3" fill="currentColor"/><circle cx="530" cy="280" r="3" fill="currentColor"/>
+<path d="M33 280 H84" stroke="currentColor" stroke-opacity=".5"/><path d="M476 280 H527" stroke="currentColor" stroke-opacity=".5"/>
+<path d="M118 190 A190 190 0 0 0 118 370" stroke="currentColor" stroke-width="2" stroke-opacity=".8"/>
+<path d="M442 190 A190 190 0 0 1 442 370" stroke="currentColor" stroke-width="2" stroke-opacity=".8"/>
+<g class="g s4"><circle cx="280" cy="280" r="205" stroke="currentColor" stroke-opacity=".55" stroke-dasharray="2 9"/></g>
+<g class="g s1"><circle cx="280" cy="280" r="188" stroke="currentColor" stroke-opacity=".75" stroke-width="1.5" stroke-dasharray="310 40 130 40 310 40 130 40 40 40"/></g>
+<g class="g s2"><circle cx="280" cy="280" r="166" stroke="currentColor" stroke-opacity=".9" stroke-width="6" stroke-dasharray="1.2 6"/></g>
+<g class="g s3"><circle cx="280" cy="280" r="140" stroke="currentColor" stroke-opacity=".85" stroke-width="2" stroke-dasharray="230 35 150 35 230 35 150 35"/></g>
+<circle cx="280" cy="280" r="118" stroke="currentColor" stroke-opacity=".35"/>
+<circle cx="280" cy="280" r="98" fill="#04141a" stroke="currentColor" stroke-opacity=".3"/>
+<circle cx="280" cy="280" r="84" stroke="#5b6e75" stroke-opacity=".75" stroke-width="12"/>
+<circle cx="280" cy="280" r="68" stroke="currentColor" stroke-width="5" filter="url(#glow)"/>
+<circle cx="280" cy="280" r="56" fill="#031017" stroke="currentColor" stroke-opacity=".5"/>
+<g class="core"><circle cx="280" cy="280" r="52" fill="url(#core)"/></g>
+<circle cx="280" cy="280" r="12" fill="#fff" filter="url(#glow)"/>
+</svg>
+</div>
+
+<!-- status panel -->
+<div class="abs" style="left:1119px;top:311px;width:232px;height:162px">
+<div class="abs" style="inset:0;border:1px solid var(--a);opacity:.5;background:rgba(95,214,238,.03)"></div>
+<div class="abs" style="right:10px;top:6px;display:flex;gap:4px"><i style="width:4px;height:4px;border-radius:50%;background:var(--a);opacity:.7"></i><i style="width:4px;height:4px;border-radius:50%;background:var(--a);opacity:.5"></i><i style="width:4px;height:4px;border-radius:50%;background:var(--a);opacity:.3"></i></div>
+<div class="abs" style="left:18px;top:18px;right:18px;display:flex;flex-direction:column;gap:12px">
+<div class="accent" style="font-size:13px;font-weight:500;letter-spacing:.16em">SYSTEM STATUS</div>
+<div class="srow"><span>POWER CORE</span><b id="sPower">--</b></div>
+<div class="srow"><span>SYSTEMS</span><b id="sSys">ONLINE</b></div>
+<div class="srow"><span>NETWORK</span><b id="sNet">--</b></div>
+<div class="srow"><span>VOICE MODULE</span><b id="sVoice">ACTIVE</b></div>
+</div>
+</div>
+<style>.srow{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;letter-spacing:.1em}.srow b{color:var(--a);font-weight:500}</style>
+
+<!-- caption -->
+<div class="abs" id="caption"></div>
+
+<!-- bottom left stats -->
+<div class="abs" style="left:24px;top:706px;width:330px;height:52px">
+<svg width="330" height="52" viewBox="0 0 330 52" fill="none"><path d="M1 51 V1 H300 L330 51" stroke="currentColor" stroke-opacity=".45"/></svg>
+<div class="abs" style="left:24px;top:12px;display:flex;align-items:center;gap:22px">
+<div><div class="lbl">CPU</div><div class="mono" id="cpu">--</div></div><div class="vline" style="height:30px"></div>
+<div><div class="lbl">RAM</div><div class="mono" id="ram">--</div></div><div class="vline" style="height:30px"></div>
+<div><div class="lbl">NET</div><div class="mono" id="net">--</div></div>
+</div>
+</div>
+
+<!-- waveform -->
+<div id="wave" class="abs" style="left:545px;top:676px;width:350px;height:64px;display:flex;align-items:center;justify-content:center;gap:5px"></div>
+
+<!-- bottom right -->
+<div class="abs" style="left:1146px;top:706px;width:270px;height:52px">
+<svg width="270" height="52" viewBox="0 0 270 52" fill="none"><path d="M0 51 L30 1 H269 V51" stroke="currentColor" stroke-opacity=".45"/></svg>
+<div class="abs accent" style="right:26px;top:0;height:52px;display:flex;align-items:center;gap:16px;font-size:12px;font-weight:500;letter-spacing:.18em">
+<span id="conn">CONNECTED</span>
+<svg width="22" height="18" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 6 A14 14 0 0 1 20.5 6"/><path d="M5 10 A9 9 0 0 1 17 10"/><path d="M8.5 13.5 A4 4 0 0 1 13.5 13.5"/><circle cx="11" cy="16.5" r=".8" fill="currentColor"/></svg>
+</div>
+</div>
+<div class="abs" style="left:690px;top:786px;display:flex;gap:6px"><i style="width:12px;height:4px;background:var(--a)"></i><i style="width:12px;height:4px;background:var(--a);opacity:.6"></i><i style="width:12px;height:4px;background:var(--a);opacity:.3"></i></div>
+
+<!-- settings -->
+<div id="panel">
+<div id="box">
+<h2>SETTINGS</h2>
+<label for="key">GEMINI API KEY</label>
+<input id="key" type="password" autocomplete="off" placeholder="Paste key (saved on this phone only)">
+<label for="model">MODEL</label>
+<input id="model" type="text" value="gemini-2.0-flash">
+<div class="row">
+<button class="btn" id="a11y" type="button">ENABLE PHONE CONTROL</button>
+<span class="hint" id="a11yState"></span>
+</div>
+<div class="row">
+<button class="btn" id="wake" type="button">WAKE WORD: OFF</button>
+<span class="hint">Say "Max" while the app is open.</span>
+</div>
+<div class="row" style="justify-content:flex-end">
+<button class="btn" id="close" type="button">CLOSE</button>
+<button class="btn fill" id="save" type="button">SAVE</button>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+(function(){
+  var J = window.Jarvis || null;
+  var state = 'idle', wakeOn = false;
+  var $ = function(id){ return document.getElementById(id); };
+
+  // fit the 1440x810 stage to the screen
+  function fit(){
+    var s = Math.min(window.innerWidth / 1440, window.innerHeight / 810);
+    var st = $('stage');
+    st.style.transform = 'translate(' + (-720 * s) + 'px,' + (-405 * s) + 'px) scale(' + s + ')';
+  }
+  window.addEventListener('resize', fit); fit();
+
+  // waveform bars
+  var wave = $('wave');
+  for (var i = 0; i < 41; i++){
+    var d = i - 20, peak = Math.exp(-(d*d)/70);
+    var b = document.createElement('div');
+    b.className = 'bar';
+    b.style.height = Math.round(8 + peak*44 + ((i*7)%5)*3*peak) + 'px';
+    b.style.opacity = (0.45 + peak*0.55).toFixed(2);
+    b.style.animationDelay = (((i*37)%13)/10).toFixed(1) + 's';
+    wave.appendChild(b);
+  }
+
+  // clock
+  function tick(){
+    var n = new Date();
+    var days = ['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];
+    var mons = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    var h = n.getHours(), ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    $('clock').textContent = h + ':' + ('0' + n.getMinutes()).slice(-2);
+    $('ap').textContent = ap;
+    $('wd').textContent = days[n.getDay()];
+    $('md').textContent = mons[n.getMonth()] + ' ' + n.getDate();
+  }
+  tick(); setInterval(tick, 1000);
+
+  // live stats from the phone
+  function poll(){
+    if (!J) {
+      $('sPower').textContent = '100%'; $('sNet').textContent = 'SECURE';
+      $('cpu').textContent = '23%'; $('ram').textContent = '45%'; $('net').textContent = '12.4 KB/s';
+      return;
+    }
+    try {
+      var s = JSON.parse(J.getStats());
+      $('sPower').textContent = s.power >= 0 ? s.power + '%' : '--';
+      $('sNet').textContent = s.network;
+      $('sVoice').textContent = s.voice;
+      $('cpu').textContent = s.cpu + '%';
+      $('ram').textContent = s.ram + '%';
+      $('net').textContent = s.net + ' KB/s';
+      $('conn').textContent = s.network === 'OFFLINE' ? 'OFFLINE' : 'CONNECTED';
+    } catch (e) {}
+  }
+  poll(); setInterval(poll, 2000);
+
+  // state + captions
+  var labels = {idle:'SYSTEM ONLINE', standby:'STANDBY · SAY MAX', wake:'YES SIR?', listening:'LISTENING', thinking:'PROCESSING', speaking:'SPEAKING'};
+  function setState(s){
+    state = s;
+    document.body.setAttribute('data-state', s);
+    $('stateLabel').textContent = labels[s] || 'SYSTEM ONLINE';
+  }
+  function caption(who, text){
+    var c = $('caption');
+    c.innerHTML = '';
+    var b = document.createElement('b'); b.textContent = who;
+    c.appendChild(b); c.appendChild(document.createTextNode(text));
+  }
+
+  // called by Android
+  window.onJarvis = function(s, text){
+    if (s === 'user' || s === 'partial') { caption('YOU', text); return; }
+    if (s === 'reply') { caption('MAX', text); return; }
+    setState(s);
+  };
+
+  // talk button and reactor
+  function toggleTalk(){
+    if (!J) { demo(); return; }
+    if (state === 'listening' || state === 'wake') J.stopListening(); else J.startListening();
+  }
+  $('mic').addEventListener('click', toggleTalk);
+  $('reactor').addEventListener('click', toggleTalk);
+
+  // browser preview only
+  function demo(){
+    setState('listening'); caption('YOU', 'Max, what is the time?');
+    setTimeout(function(){ setState('thinking'); }, 1500);
+    setTimeout(function(){ setState('speaking'); caption('MAX', 'It is ' + $('clock').textContent + ' ' + $('ap').textContent + ', sir.'); }, 2600);
+    setTimeout(function(){ setState('idle'); }, 5000);
+  }
+
+  // settings
+  function refreshSettings(){
+    if (!J) return;
+    try {
+      var s = JSON.parse(J.getSettings());
+      $('model').value = s.model;
+      $('key').placeholder = s.hasKey ? 'Key saved. Paste a new one to replace.' : 'Paste key (saved on this phone only)';
+      $('a11yState').textContent = s.phoneControl ? 'Phone control is ON' : 'Phone control is OFF';
+      wakeOn = !!s.wake;
+      $('wake').textContent = 'WAKE WORD: ' + (wakeOn ? 'ON' : 'OFF');
+    } catch (e) {}
+  }
+  $('gear').addEventListener('click', function(){ refreshSettings(); $('panel').classList.add('open'); });
+  $('close').addEventListener('click', function(){ $('panel').classList.remove('open'); });
+  $('save').addEventListener('click', function(){
+    if (J) J.saveSettings($('key').value, $('model').value);
+    $('key').value = '';
+    $('panel').classList.remove('open');
+  });
+  $('a11y').addEventListener('click', function(){ if (J) J.openAccessibility(); });
+  $('wake').addEventListener('click', function(){
+    wakeOn = !wakeOn;
+    $('wake').textContent = 'WAKE WORD: ' + (wakeOn ? 'ON' : 'OFF');
+    if (J) J.setWake(wakeOn);
+    $('panel').classList.remove('open');
+  });
+})();
+</script>
+</body>
+</html>
